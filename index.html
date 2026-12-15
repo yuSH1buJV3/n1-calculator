@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="zh-CN" class="nojs">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.className = 'js';</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8e0d1c">
+<title>惊喜大礼包 · N+1 计算器</title>
+<style>
+  :root{
+    --bg:#f2efe9;
+    --card:#fffefb;
+    --ink:#1a1713;
+    --ink2:#5d564d;
+    --muted:#9a9186;
+    --line:#e7e1d5;
+    --accent:#c9503a;
+    --accent-2:#fceee9;
+    --accent-line:#f0d6ce;
+    --accent-ink:#8a3a27;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  [hidden]{display:none !important}
+  body{
+    margin:0;
+    padding:0;
+    background-color:#8e0d1c;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+    transition:background-color .6s ease .05s;
+  }
+  body.entered{background-color:var(--bg)}
+  html.js body{overflow:hidden}
+  html.js body.entered{overflow:auto}
+
+  /* ================= 第一页：礼物页 ================= */
+  .gate{
+    position:fixed;
+    inset:0;
+    z-index:30;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:36px 26px calc(36px + env(safe-area-inset-bottom));
+    overflow:hidden;
+    background:
+      radial-gradient(115% 85% at 50% 6%, #ef4a44 0%, #cf1f2d 42%, #8c0c1b 100%);
+    transition:opacity .42s ease, transform .42s ease;
+  }
+  .gate::before{
+    content:'';
+    position:absolute;
+    inset:-15%;
+    background-image:radial-gradient(rgba(255,226,170,.17) 1.4px, transparent 1.5px);
+    background-size:30px 30px;
+    transform:rotate(9deg);
+    pointer-events:none;
+  }
+  .gate.leave{opacity:0;transform:scale(1.06);pointer-events:none}
+
+  .gate-inner{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+
+  .spark{
+    position:absolute;
+    z-index:1;
+    border-radius:50%;
+    background:#ffde9b;
+    pointer-events:none;
+    animation:twinkle var(--d,3s) ease-in-out infinite;
+    animation-delay:var(--dl,0s);
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:.15;transform:scale(.7)}
+    50%{opacity:.95;transform:scale(1.2)}
+  }
+
+  /* 礼物 + 光芒 + 粒子 */
+  .gift-wrap{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:clamp(20px,4.5vh,40px);
+  }
+  .rays{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:min(128vw,520px);
+    aspect-ratio:1;
+    border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,
+      rgba(255,224,150,0) 0deg 9deg,
+      rgba(255,224,150,.32) 9deg 15deg);
+    -webkit-mask-image:radial-gradient(circle, rgba(0,0,0,0) 26%, #000 44%, rgba(0,0,0,0) 70%);
+    mask-image:radial-gradient(circle, rgba(0,0,0,0) 26%, #000 44%, rgba(0,0,0,0) 70%);
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+    animation:raysSpin 16s linear infinite, raysPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes raysSpin{
+    from{transform:translate(-50%,-50%) rotate(0deg)}
+    to{transform:translate(-50%,-50%) rotate(360deg)}
+  }
+  @keyframes raysPulse{
+    0%,100%{opacity:.3}
+    45%{opacity:.8}
+    62%{opacity:.4}
+  }
+  .gift{
+    position:relative;
+    z-index:2;
+    width:clamp(196px,54vw,272px);
+    height:auto;
+    display:block;
+    filter:drop-shadow(0 20px 26px rgba(70,0,0,.4));
+    animation:giftWobble 2.6s ease-in-out infinite;
+    transform-origin:50% 88%;
+  }
+  @keyframes giftWobble{
+    0%,100%{transform:translateY(0) rotate(0deg) scale(1)}
+    22%{transform:translateY(-3px) rotate(-1.6deg) scale(1.015)}
+    40%{transform:translateY(0) rotate(1.6deg) scale(1.03)}
+    58%{transform:translateY(-2px) rotate(-1.2deg) scale(1.015)}
+    74%{transform:translateY(0) rotate(0deg) scale(1)}
+  }
+  .gift-lid{
+    transform-box:fill-box;
+    transform-origin:50% 100%;
+    animation:lidPop 2.6s cubic-bezier(.34,.05,.26,1) infinite;
+  }
+  @keyframes lidPop{
+    0%,30%{transform:translateY(0) rotate(0deg)}
+    38%{transform:translateY(-4px) rotate(-1.2deg)}
+    46%{transform:translateY(-11px) rotate(1.6deg)}
+    54%{transform:translateY(-5px) rotate(-.8deg)}
+    60%,100%{transform:translateY(0) rotate(0deg)}
+  }
+  .pop{
+    position:absolute;
+    z-index:3;
+    left:50%;
+    top:32%;
+    pointer-events:none;
+    animation:popOut .95s cubic-bezier(.18,.7,.3,1) forwards;
+    will-change:transform,opacity;
+  }
+  @keyframes popOut{
+    0%{transform:translate(-50%,-50%) scale(.25) rotate(0deg);opacity:0}
+    16%{opacity:1}
+    100%{transform:translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1) rotate(var(--rot));opacity:0}
+  }
+
+  .gate-title{
+    margin:0;
+    font-size:clamp(40px,12.5vw,60px);
+    font-weight:800;
+    letter-spacing:.055em;
+    line-height:1.15;
+    background:linear-gradient(180deg,#fffaea 0%,#ffe390 46%,#e8a63a 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(122,8,17,.5)) drop-shadow(0 16px 26px rgba(80,0,0,.45));
+  }
+
+  .gate-btn{
+    margin-top:clamp(26px,5.5vh,42px);
+    border:0;
+    cursor:pointer;
+    padding:17px 48px;
+    border-radius:999px;
+    font:inherit;
+    font-size:19px;
+    font-weight:800;
+    letter-spacing:.14em;
+    color:#8a0d18;
+    background:linear-gradient(180deg,#fff4d2 0%,#ffd76b 52%,#eda72c 100%);
+    box-shadow:0 2px 0 #b0791a, 0 16px 32px -12px rgba(60,0,0,.65), inset 0 1px 0 rgba(255,255,255,.75);
+    animation:btnPulse 2.6s ease-in-out infinite;
+    transition:transform .14s ease, box-shadow .14s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .gate-btn:hover{transform:translateY(-1px) scale(1.025)}
+  .gate-btn:active{transform:translateY(2px) scale(.985)}
+  @keyframes btnPulse{
+    0%,100%{box-shadow:0 2px 0 #b0791a, 0 16px 32px -12px rgba(60,0,0,.65), inset 0 1px 0 rgba(255,255,255,.75)}
+    50%{box-shadow:0 2px 0 #b0791a, 0 18px 44px -8px rgba(255,190,95,.6), inset 0 1px 0 rgba(255,255,255,.75)}
+  }
+
+  html.nojs .gate{display:none}
+  html.nojs body{background-color:var(--bg)}
+
+  /* ================= 第二页：计算器 ================= */
+  .wrap{
+    max-width:520px;
+    margin:0 auto;
+    padding:30px 16px 46px;
+  }
+  html.js .wrap{
+    opacity:0;
+    transform:translateY(20px);
+    transition:opacity .5s ease .08s, transform .5s ease .08s;
+  }
+  html.js .wrap.in{opacity:1;transform:none}
+
+  .warn{background:#fff4e5;border:1px solid #f0d9b7;color:#7a5320;border-radius:14px;padding:12px 14px;font-size:13px;margin-bottom:14px}
+
+  .head{padding:0 4px 18px}
+  h1{margin:0 0 7px;font-size:clamp(25px,7.2vw,31px);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--accent-ink)}
+  .sub{margin:0;font-size:13px;color:#96604f;font-variant-numeric:tabular-nums}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(40,28,14,.04),0 16px 34px -26px rgba(40,28,14,.5);
+  }
+
+  .inputs{padding:9px 18px 12px;margin-bottom:13px;background:var(--accent-2);border-color:var(--accent-line)}
+  .field{display:block;padding:11px 0 9px}
+  .field + .field{border-top:1px solid var(--accent-line)}
+  .flabel{display:block;font-size:12.5px;color:#b0705d;letter-spacing:.01em;margin-bottom:3px;transition:color .15s}
+  .field:focus-within .flabel{color:var(--accent-ink)}
+  .input-row{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .input-row .cur{font-size:19px;font-weight:600;color:var(--accent-ink);opacity:.62;flex:none}
+  input{
+    font:inherit;font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--accent-ink);
+    background:transparent;border:0;outline:0;padding:0;
+    width:100%;min-width:0;
+    font-variant-numeric:tabular-nums;
+  }
+  input::placeholder{color:#c9a297;font-weight:500}
+  input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  /* 日期按钮 */
+  .date-btn{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    width:100%;padding:0;border:0;background:none;font:inherit;
+    font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--accent-ink);
+    cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .date-btn .dv.ph{color:#c9a297;font-weight:500;font-size:18px}
+  .date-btn svg{flex:none;opacity:.42}
+  .date-btn:active{opacity:.65}
+
+  /* 高薪封顶（折叠） */
+  .adv{margin-bottom:13px;padding:0 18px;background:var(--accent-2);border-color:var(--accent-line)}
+  .adv summary{
+    list-style:none;cursor:pointer;padding:13px 0;
+    font-size:12.5px;color:#b0705d;
+    display:flex;align-items:center;justify-content:space-between;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary::after{content:'+';font-size:16px;color:#b0705d;line-height:1}
+  .adv[open] summary::after{content:'−'}
+  .adv-body{padding:2px 0 10px;border-top:1px solid var(--accent-line)}
+  .adv-field{padding:10px 0 2px}
+  .adv-field + .adv-field{margin-top:8px;border-top:1px dashed var(--accent-line);padding-top:12px}
+  .adv-hint{display:block;margin-top:4px;font-size:11.5px;line-height:1.5;color:#96604f}
+
+  /* 三张结果卡：淡樱桃红 → 大红 → 深红 */
+  .rcards{display:flex;flex-direction:column;gap:12px;margin-bottom:13px}
+  .rcard{
+    position:relative;overflow:hidden;
+    border-radius:var(--radius);
+    padding:16px 20px 17px;
+    color:#fff;
+    box-shadow:0 16px 30px -24px rgba(120,20,30,.7);
+  }
+  .rcard::after{
+    content:'';position:absolute;right:-36px;top:-46px;width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.3), rgba(255,255,255,0) 70%);
+    pointer-events:none;
+  }
+  .rcard-n{background:linear-gradient(150deg,#ffd9dc 0%, #f497a2 100%);color:#7d1f2b;box-shadow:0 14px 28px -22px rgba(160,70,80,.6)}
+  .rcard-n1{background:linear-gradient(150deg,#ff5a48 0%, #de1929 100%)}
+  .rcard-n2{background:linear-gradient(150deg,#b31423 0%, #74060f 100%)}
+  .rcard-top{position:relative;z-index:1;display:flex;align-items:center;gap:8px}
+  .rcard-k{font-size:15.5px;font-weight:800;letter-spacing:.03em}
+  .rcard-tag{font-size:11px;font-weight:600;padding:2.5px 8px;border-radius:999px;background:rgba(255,255,255,.22);letter-spacing:.02em}
+  .rcard-n .rcard-tag{background:rgba(125,31,43,.13)}
+  .rcard-num{
+    position:relative;z-index:1;
+    margin-top:6px;
+    font-size:clamp(34px,10.5vw,46px);
+    font-weight:800;line-height:1.06;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;
+  }
+  .rcard-sub{position:relative;z-index:1;margin-top:4px;font-size:12.5px;opacity:.85;font-variant-numeric:tabular-nums}
+
+  /* 封顶提示 */
+  .cap{
+    background:#fdf7ea;border:1px solid #ecd9b4;border-radius:var(--radius);
+    padding:14px 18px;margin-bottom:13px;font-size:12.5px;line-height:1.62;color:#6e5522;
+  }
+  .cap b{display:block;font-size:11px;letter-spacing:.16em;color:#a06a1e;margin-bottom:4px;font-weight:700}
+  .cap span{font-variant-numeric:tabular-nums}
+
+  .mile{background:var(--accent-2);border:1px solid var(--accent-line);border-radius:var(--radius);padding:17px 20px;margin-bottom:13px}
+  .mile-kicker{font-size:11px;letter-spacing:.16em;color:#b0705d}
+  .mile-main{margin-top:7px;font-size:16.5px;font-weight:650;line-height:1.5;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+  .mile-sub{margin-top:5px;font-size:13px;color:#96604f;font-variant-numeric:tabular-nums}
+
+  footer{margin-top:17px;padding:0 5px;font-size:11.5px;line-height:1.75;color:var(--muted)}
+  footer p{margin:0 0 6px}
+  footer p:last-child{margin-bottom:0}
+  footer .sign{margin-top:14px;text-align:right;font-size:10.5px;letter-spacing:.02em;color:var(--muted)}
+
+  .foot-actions{margin-top:15px}
+  .print-btn{
+    border:1px solid var(--line);background:var(--card);color:var(--ink2);
+    font:inherit;font-size:12.5px;font-weight:600;padding:9px 16px;border-radius:11px;cursor:pointer;
+    transition:background .15s,border-color .15s,color .15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .print-btn:hover{background:#fff;border-color:#d9d0c1;color:var(--ink)}
+  .print-btn:active{transform:translateY(1px)}
+
+  /* ================= 日期选择面板 ================= */
+  .sheet-mask{
+    position:fixed;inset:0;z-index:60;
+    background:rgba(24,8,10,.52);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .sheet{
+    width:100%;max-width:560px;
+    background:#fffdf8;
+    border-radius:24px 24px 0 0;
+    padding:12px 18px calc(24px + env(safe-area-inset-bottom));
+    box-shadow:0 -18px 50px rgba(0,0,0,.35);
+    animation:sheetUp .22s ease-out;
+  }
+  @keyframes sheetUp{from{transform:translateY(26px);opacity:.5}to{transform:translateY(0);opacity:1}}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px}
+  .sheet-title{font-size:15px;font-weight:700;color:var(--ink)}
+  .sheet-btn{
+    border:0;background:none;font:inherit;font-size:15px;font-weight:600;
+    color:var(--ink2);padding:8px 10px;cursor:pointer;border-radius:10px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .sheet-btn.primary{color:var(--accent);font-weight:800}
+  .sheet-selects{display:flex;gap:8px}
+  .sel{flex:1;min-width:0;display:block}
+  .sel select{
+    width:100%;-webkit-appearance:none;appearance:none;
+    font:inherit;font-size:17px;font-weight:700;color:var(--ink);
+    background:#f5efe6;border:1px solid var(--line);border-radius:14px;
+    padding:15px 6px;text-align:center;text-align-last:center;outline:0;
+  }
+  .sel select:focus{border-color:var(--accent)}
+
+  @media (max-width:360px){
+    .wrap{padding:24px 12px 40px}
+    .inputs{padding-left:15px;padding-right:15px}
+    .rcard{padding-left:16px;padding-right:16px}
+  }
+
+  /* 矮屏 / 横屏：缩一缩，别把礼物页挤丢 */
+  @media (max-height:600px){
+    .gate{padding:20px 24px}
+    .gift{width:clamp(104px,27vh,150px)}
+    .gift-wrap{margin-bottom:12px}
+    .gate-title{font-size:clamp(28px,7.6vh,42px)}
+    .gate-btn{margin-top:18px;padding:13px 36px;font-size:17px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition-duration:.01ms !important}
+    .rays{opacity:.25}
+  }
+
+  /* 打印 / 存 PDF */
+  @media print{
+    @page{margin:14mm}
+    html,body{background:#fff}
+    html.js body{overflow:visible}
+    .gate,.sheet-mask,.adv,.foot-actions{display:none !important}
+    .wrap{max-width:none;padding:0}
+    html.js .wrap{opacity:1;transform:none}
+    body,.rcard,.mile,.cap{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rcard,.mile,.cap{box-shadow:none;break-inside:avoid}
+    .head{padding-bottom:12px}
+    .date-btn svg{display:none}
+    footer{color:#555;font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 第一页：惊喜礼包 ============ -->
+<div class="gate" id="gate">
+  <div class="gate-inner">
+    <div class="gift-wrap" id="giftWrap">
+      <div class="rays" aria-hidden="true"></div>
+      <svg class="gift" viewBox="0 0 200 200" role="img" aria-label="礼物盒">
+        <defs>
+          <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffe08c"/>
+            <stop offset="1" stop-color="#dfa02f"/>
+          </linearGradient>
+          <linearGradient id="gLid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff0bd"/>
+            <stop offset="1" stop-color="#f2bd48"/>
+          </linearGradient>
+          <linearGradient id="gRib" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c2142a"/>
+            <stop offset="1" stop-color="#7d0713"/>
+          </linearGradient>
+          <radialGradient id="gGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#fff9d2" stop-opacity=".98"/>
+            <stop offset="1" stop-color="#ffe08c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <ellipse cx="100" cy="181" rx="58" ry="9" fill="rgba(66,0,0,.3)"/>
+
+        <g class="gift-body">
+          <rect x="44" y="96" width="112" height="78" rx="10" fill="url(#gBody)"/>
+          <rect x="88" y="96" width="24" height="78" fill="url(#gRib)"/>
+        </g>
+
+        <ellipse class="gift-light" cx="100" cy="96" rx="48" ry="9" fill="url(#gGlow)"/>
+
+        <g class="gift-lid">
+          <rect x="30" y="64" width="140" height="38" rx="12" fill="url(#gLid)"/>
+          <rect x="40" y="71" width="120" height="7" rx="3.5" fill="rgba(255,255,255,.5)"/>
+          <rect x="88" y="64" width="24" height="38" fill="url(#gRib)"/>
+          <ellipse cx="73" cy="53" rx="24" ry="14" fill="url(#gRib)" transform="rotate(-18 73 53)"/>
+          <ellipse cx="127" cy="53" rx="24" ry="14" fill="url(#gRib)" transform="rotate(18 127 53)"/>
+          <circle cx="100" cy="58" r="10" fill="#cf1730"/>
+          <circle cx="97" cy="55" r="3.2" fill="rgba(255,255,255,.5)"/>
+        </g>
+      </svg>
+    </div>
+
+    <h2 class="gate-title">惊喜大礼包</h2>
+
+    <button class="gate-btn" id="enterBtn" type="button">点击领取</button>
+  </div>
+</div>
+
+<!-- ============ 第二页：计算器 ============ -->
+<div class="wrap" id="app">
+
+  <noscript><div class="warn">这个页面要靠 JavaScript 计算，当前环境没有执行脚本。用浏览器直接打开链接即可。</div></noscript>
+
+  <header class="head">
+    <h1>计算你的大结果</h1>
+    <p class="sub" id="todayLine">今天 · —</p>
+  </header>
+
+  <section class="card inputs">
+    <div class="field">
+      <span class="flabel">入职日期</span>
+      <button class="date-btn" type="button" id="hireBtn" aria-haspopup="dialog">
+        <span class="dv ph" id="hireShow">请选择日期</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <label class="field">
+      <span class="flabel">离职前 12 个月平均工资（税前）</span>
+      <span class="input-row"><span class="cur">¥</span><input id="salary" type="number" inputmode="numeric" min="0" step="100" placeholder="10000" autocomplete="off"></span>
+    </label>
+
+    <div class="field">
+      <span class="flabel">离职日期（默认今天，可改）</span>
+      <button class="date-btn" type="button" id="leaveBtn" aria-haspopup="dialog">
+        <span class="dv" id="leaveShow">—</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <details class="card adv" id="advCard">
+    <summary>更精准一点 · 选填（点开填写）</summary>
+    <div class="adv-body">
+      <div class="adv-field">
+        <span class="flabel">上个月的实际工资（税前）</span>
+        <span class="input-row"><span class="cur">¥</span><input id="last" type="number" inputmode="numeric" min="0" step="100" placeholder="留空则按平均工资算" autocomplete="off"></span>
+        <span class="adv-hint">填了就用它算 +1 代通知金；代通知金不受 3 倍封顶限制。</span>
+      </div>
+      <div class="adv-field">
+        <span class="flabel">当地上年度职工月平均工资</span>
+        <span class="input-row"><span class="cur">¥</span><input id="avg" type="number" inputmode="numeric" min="0" step="100" placeholder="留空则不封顶" autocomplete="off"></span>
+        <span class="adv-hint">填了才启用高薪封顶：补偿基数最多按社平 3 倍，补偿年限最多 12 年。</span>
+      </div>
+    </div>
+  </details>
+
+  <section class="rcards">
+    <article class="rcard rcard-n">
+      <div class="rcard-top">
+        <span class="rcard-k">N</span>
+        <span class="rcard-tag">经济补偿</span>
+      </div>
+      <div class="rcard-num" id="numN">—</div>
+      <div class="rcard-sub" id="subN">填完上面三栏，立刻出结果</div>
+    </article>
+
+    <article class="rcard rcard-n1">
+      <div class="rcard-top">
+        <span class="rcard-k">N + 1</span>
+        <span class="rcard-tag">没提前 30 天通知</span>
+      </div>
+      <div class="rcard-num" id="numN1">—</div>
+      <div class="rcard-sub" id="subN1"></div>
+    </article>
+
+    <article class="rcard rcard-n2">
+      <div class="rcard-top">
+        <span class="rcard-k">2N</span>
+        <span class="rcard-tag">违法解除</span>
+      </div>
+      <div class="rcard-num" id="numN2">—</div>
+      <div class="rcard-sub" id="subN2"></div>
+    </article>
+  </section>
+
+  <section class="cap" id="capCard" hidden>
+    <b>已触发高薪封顶</b>
+    <span id="capBody"></span>
+  </section>
+
+  <section class="mile" id="mileCard" hidden>
+    <div class="mile-kicker" id="mileKicker">最近一次提升</div>
+    <div class="mile-main" id="mileMain">—</div>
+    <div class="mile-sub" id="mileSub"></div>
+  </section>
+
+  <footer>
+    <p>算法依据《劳动合同法》第 47 条：每满 1 年计 1 个月；满 6 个月不满 1 年按 1 年计；不满 6 个月计 0.5 个月。月工资指离职前 12 个月的平均工资。</p>
+    <p>三种情形：协商一致或提前 30 天书面通知 = N；没提前通知 = N + 1（多一个月代通知金）；违法解除 = 2N，没有 +1。</p>
+    <p>高薪封顶：月工资高于当地上年度职工月平均工资 3 倍的，补偿基数按 3 倍社平算，补偿年限最多 12 年。社平工资留空则不套用这一条。</p>
+    <p>代通知金按离职前一个月的实际工资另算，不受 3 倍封顶限制；「上个月的实际工资」留空时，用 12 个月平均工资代替估算。</p>
+    <p>所有计算都在你的浏览器里完成，不上传任何数据；结果仅供参考，具体以当地口径和实际裁决为准。</p>
+    <div class="foot-actions">
+      <button class="print-btn" id="printBtn" type="button">打印 / 存为 PDF</button>
+    </div>
+    <p class="sign">—— made by 白茶（本机还是个孩子，有问题请找家长 @空蟹）</p>
+  </footer>
+
+</div>
+
+<!-- ============ 日期选择面板（底部弹出，年月日直接点选） ============ -->
+<div class="sheet-mask" id="sheetMask" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <button class="sheet-btn" id="sheetCancel" type="button">取消</button>
+      <b class="sheet-title" id="sheetTitle">选择日期</b>
+      <button class="sheet-btn primary" id="sheetOk" type="button">确定</button>
+    </div>
+    <div class="sheet-selects">
+      <label class="sel"><select id="selY" aria-label="年份"></select></label>
+      <label class="sel"><select id="selM" aria-label="月份"></select></label>
+      <label class="sel"><select id="selD" aria-label="日期"></select></label>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var MS = 86400000;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 礼物页：点点星光 + 礼盒爆光粒子 ---------- */
+  var gate = $('gate');
+  var giftWrap = $('giftWrap');
+  if (gate) {
+    for (var i = 0; i < 18; i++) {
+      var s = document.createElement('span');
+      var size = 2 + Math.random() * 4;
+      s.className = 'spark';
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 100).toFixed(2) + '%';
+      s.style.width = size.toFixed(1) + 'px';
+      s.style.height = size.toFixed(1) + 'px';
+      s.style.setProperty('--d', (2.4 + Math.random() * 2.8).toFixed(2) + 's');
+      s.style.setProperty('--dl', (Math.random() * 3.2).toFixed(2) + 's');
+      s.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+      gate.appendChild(s);
+    }
+  }
+
+  var burstTimer = null;
+  function burstOnce() {
+    if (!giftWrap) return;
+    for (var k = 0; k < 7; k++) {
+      var p = document.createElement('i');
+      p.className = 'pop';
+      var side = Math.random() < 0.5 ? -1 : 1;
+      var dx = (Math.random() * 92 + 24) * side;
+      var dy = -(Math.random() * 74 + 34);
+      var sz = 4 + Math.random() * 8;
+      p.style.width = sz.toFixed(1) + 'px';
+      p.style.height = sz.toFixed(1) + 'px';
+      p.style.background = Math.random() < 0.35 ? '#fff3c4' : '#ffd465';
+      p.style.borderRadius = Math.random() < 0.6 ? '50%' : '2px';
+      p.style.setProperty('--tx', dx.toFixed(1) + 'px');
+      p.style.setProperty('--ty', dy.toFixed(1) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 240 - 120).toFixed(0) + 'deg');
+      giftWrap.appendChild(p);
+      (function (el) {
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1200);
+      })(p);
+    }
+  }
+  if (giftWrap) {
+    setTimeout(function () {
+      burstOnce();
+      burstTimer = setInterval(burstOnce, 2600);
+    }, 1200);
+  }
+
+  /* ---------- 基础工具 ---------- */
+  function todayLocal() {
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtISO(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function fmtCN(d) { return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+  function parseISO(s) {
+    var p = s.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function addMonths(date, months) {
+    var t = new Date(date.getFullYear(), date.getMonth() + months, 1);
+    var last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(date.getDate(), last));
+    return t;
+  }
+  function addDays(date, n) {
+    var t = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    t.setDate(t.getDate() + n);
+    return t;
+  }
+  function diffDays(a, b) {
+    var A = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    var B = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((B - A) / MS);
+  }
+
+  /* ---------- 工龄与 N ---------- */
+  function fullYears(hire, at) {
+    var y = at.getFullYear() - hire.getFullYear();
+    if (addMonths(hire, y * 12) > at) y -= 1;
+    return Math.max(0, y);
+  }
+  function tenureOf(hire, at) {
+    var years = fullYears(hire, at);
+    var anchor = addMonths(hire, years * 12);
+    var m = 0;
+    while (m < 12 && addMonths(anchor, m + 1).getTime() <= at.getTime()) m++;
+    return { years: years, months: m, days: diffDays(addMonths(anchor, m), at) };
+  }
+  // N = 满整年数 + 零头（满 6 个月计 1，不满 6 个月计 0.5）；正好在周年当天零头为 0
+  function nOf(t) {
+    if (t.years === 0) return t.months >= 6 ? 1 : 0.5;
+    if (t.months === 0 && t.days === 0) return t.years;
+    return t.years + (t.months >= 6 ? 1 : 0.5);
+  }
+  function effN(hire, at, capped) {
+    return capped ? Math.min(nOf(tenureOf(hire, at)), 12) : nOf(tenureOf(hire, at));
+  }
+  // N 下一次上涨的那一天
+  function nextBump(hire, from, capped) {
+    var cur = effN(hire, from, capped);
+    if (capped && cur >= 12) return null;
+    var d = from;
+    for (var i = 1; i <= 740; i++) {
+      d = addDays(d, 1);
+      var n = effN(hire, d, capped);
+      if (n > cur + 1e-9) return { date: d, n: n, gain: n - cur };
+    }
+    return null;
+  }
+
+  function money(v) {
+    return '¥' + Math.round(v).toLocaleString('zh-CN');
+  }
+  function months(v) {
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  }
+
+  /* ---------- 元素 ---------- */
+  var salaryEl = $('salary');
+  var avgEl = $('avg');
+  var lastEl = $('last');
+  var todayLineEl = $('todayLine');
+  var numNEl = $('numN');
+  var numN1El = $('numN1');
+  var numN2El = $('numN2');
+  var subNEl = $('subN');
+  var subN1El = $('subN1');
+  var subN2El = $('subN2');
+  var capCard = $('capCard');
+  var capBody = $('capBody');
+  var mileCard = $('mileCard');
+  var mileKicker = $('mileKicker');
+  var mileMain = $('mileMain');
+  var mileSub = $('mileSub');
+  var hireBtn = $('hireBtn');
+  var leaveBtn = $('leaveBtn');
+  var hireShow = $('hireShow');
+  var leaveShow = $('leaveShow');
+  var appEl = $('app');
+
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  /* ---------- 日期状态 ---------- */
+  var state = { hire: '', leave: '' };
+  var leaveTouched = false;
+  state.leave = fmtISO(todayLocal());
+
+  function syncDateUI() {
+    if (hireShow) {
+      if (state.hire) {
+        hireShow.textContent = fmtCN(parseISO(state.hire));
+        hireShow.className = 'dv';
+      } else {
+        hireShow.textContent = '请选择日期';
+        hireShow.className = 'dv ph';
+      }
+    }
+    if (leaveShow && state.leave) {
+      leaveShow.textContent = fmtCN(parseISO(state.leave));
+    }
+  }
+
+  /* ---------- 日期选择面板 ---------- */
+  var sheet = $('sheetMask');
+  var sheetTitle = $('sheetTitle');
+  var selY = $('selY');
+  var selM = $('selM');
+  var selD = $('selD');
+  var pickerFor = 'hire';
+
+  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+
+  function fillYears() {
+    var nowY = todayLocal().getFullYear();
+    selY.textContent = '';
+    for (var y = nowY - 80; y <= nowY + 5; y++) {
+      var o = document.createElement('option');
+      o.value = String(y);
+      o.textContent = y + ' 年';
+      selY.appendChild(o);
+    }
+    selM.textContent = '';
+    for (var m = 1; m <= 12; m++) {
+      var o2 = document.createElement('option');
+      o2.value = String(m);
+      o2.textContent = m + ' 月';
+      selM.appendChild(o2);
+    }
+  }
+
+  function rebuildDays(y, m, keepDay) {
+    var max = daysInMonth(y, m);
+    var d = Math.min(keepDay || 1, max);
+    selD.textContent = '';
+    for (var i = 1; i <= max; i++) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = i + ' 日';
+      selD.appendChild(o);
+    }
+    selD.value = String(d);
+  }
+
+  function openPicker(which) {
+    if (!sheet) return;
+    pickerFor = which;
+    var cur = state[which] ? parseISO(state[which]) : todayLocal();
+    var minY = todayLocal().getFullYear() - 80;
+    if (cur.getFullYear() < minY) cur = new Date(minY, cur.getMonth(), cur.getDate());
+    selY.value = String(cur.getFullYear());
+    selM.value = String(cur.getMonth() + 1);
+    rebuildDays(cur.getFullYear(), cur.getMonth() + 1, cur.getDate());
+    sheetTitle.textContent = which === 'hire' ? '选择入职日期' : '选择离职日期';
+    sheet.hidden = false;
+  }
+
+  function closePicker() { if (sheet) sheet.hidden = true; }
+
+  if (sheet && selY && selM && selD) {
+    fillYears();
+
+    selY.addEventListener('change', function () {
+      rebuildDays(+selY.value || todayLocal().getFullYear(), +selM.value || 1, +selD.value || 1);
+    });
+    selM.addEventListener('change', function () {
+      rebuildDays(+selY.value || todayLocal().getFullYear(), +selM.value || 1, +selD.value || 1);
+    });
+
+    $('sheetCancel').addEventListener('click', closePicker);
+    $('sheetOk').addEventListener('click', function () {
+      var y = +selY.value, m = +selM.value, d = +selD.value;
+      if (!y || !m || !d) return;
+      state[pickerFor] = y + '-' + pad2(m) + '-' + pad2(d);
+      if (pickerFor === 'leave') leaveTouched = true;
+      syncDateUI();
+      closePicker();
+      render();
+    });
+    sheet.addEventListener('click', function (e) {
+      if (e.target === sheet) closePicker();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !sheet.hidden) closePicker();
+    });
+  }
+
+  if (hireBtn) hireBtn.addEventListener('click', function () { openPicker('hire'); });
+  if (leaveBtn) leaveBtn.addEventListener('click', function () { openPicker('leave'); });
+
+  /* ---------- 渲染 ---------- */
+  function clearAll(msg) {
+    numNEl.textContent = '—';
+    numN1El.textContent = '—';
+    numN2El.textContent = '—';
+    subNEl.textContent = msg;
+    subN1El.textContent = '';
+    subN2El.textContent = '';
+    if (capCard) capCard.hidden = true;
+    if (mileCard) mileCard.hidden = true;
+  }
+
+  function render() {
+    if (!salaryEl) return;
+    var now = todayLocal();
+    if (todayLineEl) todayLineEl.textContent = '今天 · ' + fmtCN(now) + ' ' + WEEK[now.getDay()];
+
+    var salaryRaw = salaryEl.value;
+    var salary = Number(salaryRaw);
+    var salaryOk = salaryRaw !== '' && isFinite(salary) && salary > 0;
+    var avgRaw = avgEl ? avgEl.value : '';
+    var avg = Number(avgRaw);
+    var avgOk = avgRaw !== '' && isFinite(avg) && avg > 0;
+    var lastRaw = lastEl ? lastEl.value : '';
+    var lastMonth = Number(lastRaw);
+    var lastOk = lastRaw !== '' && isFinite(lastMonth) && lastMonth > 0;
+
+    if (!state.hire || !state.leave || !salaryOk) {
+      clearAll('填完上面三栏，立刻出结果');
+      return;
+    }
+
+    var hire = parseISO(state.hire);
+    var leave = parseISO(state.leave);
+    if (isNaN(hire.getTime()) || isNaN(leave.getTime())) {
+      clearAll('日期看起来不太对');
+      return;
+    }
+    if (hire.getTime() > leave.getTime()) {
+      clearAll('入职日期比离职日期还晚');
+      return;
+    }
+
+    var t = tenureOf(hire, leave);
+    var nRaw = nOf(t);
+    var capLine = avgOk ? avg * 3 : 0;
+    var capped = avgOk && salary > capLine + 1e-6;
+    var base = capped ? capLine : salary;
+    var nEff = capped ? Math.min(nRaw, 12) : nRaw;
+    var partN = base * nEff;
+    // 代通知金（+1）：按离职前一个月的实际工资算，不受 3 倍封顶限制；
+    // 没填上个月工资时，退回用 12 个月平均工资做简单估算。
+    var notice = lastOk ? lastMonth : salary;
+    var n1Total = partN + notice;
+    var n2Total = partN * 2;
+
+    numNEl.textContent = money(partN);
+    subNEl.textContent = months(nEff) + ' 个月 × ' + money(base) + (capped ? '（封顶）' : '');
+
+    numN1El.textContent = money(n1Total);
+    subN1El.textContent = months(nEff) + ' 个月补偿 + 代通知金 ' + money(notice) +
+      (lastOk ? '（按上月工资）' : '（按平均工资）');
+
+    numN2El.textContent = money(n2Total);
+    subN2El.textContent = '2 × ' + months(nEff) + ' 个月补偿';
+
+    if (capCard) {
+      if (capped) {
+        capCard.hidden = false;
+        capBody.textContent = '月工资 ' + money(salary) + ' 超过当地社平 3 倍（' + money(capLine) + '），补偿基数按 ' + money(capLine) + ' 算' +
+          (nRaw > 12 ? '；年限也从 ' + months(nRaw) + ' 个月压到最多 12 个月' : '') + '。';
+      } else {
+        capCard.hidden = true;
+      }
+    }
+
+    var bump = nextBump(hire, leave, capped);
+    if (bump) {
+      mileCard.hidden = false;
+      mileKicker.textContent = '最近一次提升';
+      mileMain.textContent = '到 ' + fmtCN(bump.date) + '，N 从 ' + months(nEff) + ' 变成 ' + months(bump.n);
+      mileSub.textContent = '再等 ' + diffDays(leave, bump.date) + ' 天离职，多拿 ' + money(bump.gain * base);
+    } else if (capped) {
+      mileCard.hidden = false;
+      mileKicker.textContent = '已经到顶';
+      mileMain.textContent = 'N 已经顶到 12 个月上限，再熬也不涨了';
+      mileSub.textContent = '高薪封顶：补偿年限最多算 12 年，也就是 12 个月';
+    } else {
+      mileCard.hidden = true;
+    }
+  }
+
+  /* ---------- 领取：切到第二页 ---------- */
+  function enterApp() {
+    if (burstTimer) { clearInterval(burstTimer); burstTimer = null; }
+    if (gate) {
+      gate.classList.add('leave');
+      setTimeout(function () {
+        if (gate.parentNode) gate.parentNode.removeChild(gate);
+      }, 650);
+    }
+    document.body.classList.add('entered');
+    if (appEl) appEl.classList.add('in');
+    render();
+  }
+  var enterBtn = $('enterBtn');
+  if (enterBtn) enterBtn.addEventListener('click', enterApp);
+
+  var printBtn = $('printBtn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  if (salaryEl) salaryEl.addEventListener('input', render);
+  if (avgEl) avgEl.addEventListener('input', render);
+  if (lastEl) lastEl.addEventListener('input', render);
+
+  window.addEventListener('focus', function () {
+    if (leaveTouched) return;
+    var t = fmtISO(todayLocal());
+    if (state.leave !== t) {
+      state.leave = t;
+      syncDateUI();
+      render();
+    }
+  });
+
+  syncDateUI();
+  render();
+})();
+</script>
+</body>
+</html>
